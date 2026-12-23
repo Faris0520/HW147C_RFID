@@ -42,7 +42,9 @@ Library otomatis memakai **GPIO 4** untuk RST, tanpa kode tambahan. Jika modul g
 
 ## Pemasangan
 
-Library ini dipasang langsung dari GitHub lewat PlatformIO. Git harus terpasang di komputermu. Tambahkan alamat repo ke `lib_deps` di `platformio.ini`:
+### PlatformIO
+
+Git harus terpasang di komputermu. Tambahkan alamat repo ini ke `lib_deps` di `platformio.ini`:
 
 ```ini
 [env:esp32dev]
@@ -58,9 +60,16 @@ PlatformIO mengunduhnya otomatis saat build pertama. Untuk mengambil versi terba
 
 **Tanpa Git:** klik **Code > Download ZIP** di halaman GitHub, lalu ekstrak foldernya ke `lib/` di proyekmu. Baris `lib_deps` di atas tidak perlu ditulis.
 
+### Arduino IDE
+
+1. Pasang board **esp32 by Espressif Systems** lewat **Tools > Board > Boards Manager**, jika belum ada.
+2. Di halaman GitHub ini, klik **Code > Download ZIP**. File ZIP tidak perlu diekstrak.
+3. Di Arduino IDE, buka **Sketch > Include Library > Add .ZIP Library**, lalu pilih file ZIP itu.
+4. Pilih board ESP32-mu, lalu buka **File > Examples > HW147C_RFID > ReadUID**.
+
 ## Tes pembacaan kartu
 
-Salin ke `src/main.cpp`, upload, lalu buka Serial Monitor di 115200.
+Salin ke `src/main.cpp` (PlatformIO) atau ke sketch baru (Arduino IDE), upload, lalu buka Serial Monitor di 115200.
 
 ```cpp
 #include <Arduino.h>
