@@ -1,50 +1,86 @@
 # HW147C_RFID
 
-Library Arduino untuk modul RFID/NFC **HW-147C** (chip **Si512 / PN512**) lewat I2C di ESP32.
+**English** | [Bahasa Indonesia](README.id.md)
 
-Modul ini mirip modul PN532, tetapi chipnya berbeda. Library PN532 tidak bisa mendeteksinya karena alamat I2C dan cara komunikasinya lain. Library ini berbicara langsung dengan chipnya.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Platform: ESP32](https://img.shields.io/badge/Platform-ESP32-red.svg)
+![Framework: Arduino](https://img.shields.io/badge/Framework-Arduino-00979D.svg)
 
-> **English:** I2C driver for the HW-147C RFID/NFC module (Si512 / PN512 chip at address `0x28`) on ESP32. Use it when PN532 libraries cannot find your module. It reads ISO14443A card UIDs; see the example below.
+Arduino library for reading card UIDs with the **HW-147C** RFID/NFC module (**Si512 / PN512** chip) over I2C on ESP32.
 
-## Apakah modulku cocok?
+The HW-147C looks like a PN532 module, but it has a different chip, I2C address and protocol, so PN532 libraries cannot detect it. This library talks to the chip directly.
 
-Jalankan I2C scanner, atau contoh `ReadUID` di bawah.
+## Features
 
-| Alamat yang muncul | Artinya |
+- Reads 4, 7 and 10 byte UIDs from ISO14443A cards (MIFARE Classic, Ultralight, NTAG, DESFire and others)
+- Guesses the card type from its SAK
+- Recovers from a stuck I2C bus or a chip that has reset itself
+- Prints diagnostic messages that point to wiring problems
+- Needs no other libraries
+
+## Contents
+
+- [Compatibility](#compatibility)
+- [Wiring](#wiring)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [API reference](#api-reference)
+- [Troubleshooting](#troubleshooting)
+- [Limitations](#limitations)
+- [License](#license)
+
+## Compatibility
+
+This library supports **ESP32** boards with the Arduino framework.
+
+To check your module, run an I2C scanner or the [ReadUID](examples/ReadUID/ReadUID.ino) example, which scans the bus if it cannot find the reader.
+
+| Address found | Meaning |
 |---|---|
-| `0x28` | Kemungkinan cocok. Alamat ini juga dipakai chip lain, jadi pastikan dengan contoh `ReadUID` |
-| `0x24` | Itu PN532. Pakai library PN532, misalnya Adafruit PN532 |
-| Tidak ada | Periksa kabel. Jika modul punya saklar atau jumper mode, pilih I2C |
+| `0x28` | Probably compatible. Other chips use this address too, so confirm with `ReadUID` |
+| `0x24` | This is a PN532. Use a PN532 library, such as Adafruit PN532 |
+| None | Check the wiring. If the module has a mode switch or jumper, set it to I2C |
 
-## Sambungan
+## Wiring
 
-![Skema sambungan HW-147C ke ESP32](docs/images/wiring.png)
+![Wiring diagram: HW-147C to ESP32](docs/images/wiring.png)
 
-<!-- Foto asli modul: simpan sebagai docs/images/modul-hw147c.jpg, lalu hapus tanda komentar ini.
-![Foto modul HW-147C](docs/images/modul-hw147c.jpg)
+<!-- Photo of the module: save it as docs/images/hw147c-module.jpg, then remove this comment's markers.
+![HW-147C module](docs/images/hw147c-module.jpg)
 -->
 
-| HW-147C | ESP32 | Keterangan |
+| HW-147C | ESP32 | Notes |
 |---|---|---|
 | VCC | 3V3 | |
 | GND | GND | |
-| SDA | GPIO 21 | Bisa diganti di kode |
-| SCL | GPIO 22 | Bisa diganti di kode |
-| RST | GPIO 4 | Boleh tidak dipasang, tetapi disarankan. Lihat [Pin RST](#pin-rst) |
+| SDA | GPIO 21 | Set in `begin()` |
+| SCL | GPIO 22 | Set in `begin()` |
+| RST | GPIO 4 | Optional but recommended |
 
-### Pin RST
+### RST pin
 
-Library otomatis memakai **GPIO 4** untuk RST, tanpa kode tambahan. Jika modul gagal terbaca, chip di-reset lewat pin ini lalu dicoba lagi.
+If the module fails to respond, the library resets the chip through RST and tries again. It uses **GPIO 4** by default.
 
-- **Tidak dipasang:** kartu tetap bisa dibaca. Jika modul gagal terbaca, Serial Monitor menampilkan saran untuk memasangnya.
-- **Memakai pin lain:** tulis nomornya, misalnya `HW147C_RFID rfid(5);`
-- **GPIO 4 dipakai untuk hal lain:** tulis `HW147C_RFID rfid(-1);`. Jika tidak, library akan tetap mengendalikan GPIO 4 sebagai output.
+| Your setup | Code |
+|---|---|
+| RST on GPIO 4, or not connected | `HW147C_RFID rfid;` |
+| RST on another pin | `HW147C_RFID rfid(5);` |
+| GPIO 4 is used for something else | `HW147C_RFID rfid(-1);` |
 
-## Pemasangan
+> [!IMPORTANT]
+> With the default setting, the library drives GPIO 4 as an output even if RST is not connected. Pass `-1` or another pin if your project uses GPIO 4.
+
+## Installation
+
+### Arduino IDE
+
+1. If you have not already, install **esp32 by Espressif Systems** from **Tools > Board > Boards Manager**.
+2. On the GitHub page, click **Code > Download ZIP**. Do not extract the file.
+3. In the Arduino IDE, open **Sketch > Include Library > Add .ZIP Library** and select the ZIP file.
 
 ### PlatformIO
 
-Git harus terpasang di komputermu. Tambahkan alamat repo ini ke `lib_deps` di `platformio.ini`:
+Add the repository to `lib_deps` in `platformio.ini`. This requires Git.
 
 ```ini
 [env:esp32dev]
@@ -56,119 +92,113 @@ lib_deps =
     https://github.com/Pamungkas584/HW147C_RFID.git
 ```
 
-PlatformIO mengunduhnya otomatis saat build pertama. Untuk mengambil versi terbaru, jalankan `pio pkg update`.
+Without Git, download the ZIP and extract it into your project's `lib/` folder. You do not need the `lib_deps` entry in that case.
 
-**Tanpa Git:** klik **Code > Download ZIP** di halaman GitHub, lalu ekstrak foldernya ke `lib/` di proyekmu. Baris `lib_deps` di atas tidak perlu ditulis.
-
-### Arduino IDE
-
-1. Pasang board **esp32 by Espressif Systems** lewat **Tools > Board > Boards Manager**, jika belum ada.
-2. Di halaman GitHub ini, klik **Code > Download ZIP**. File ZIP tidak perlu diekstrak.
-3. Di Arduino IDE, buka **Sketch > Include Library > Add .ZIP Library**, lalu pilih file ZIP itu.
-4. Pilih board ESP32-mu, lalu buka **File > Examples > HW147C_RFID > ReadUID**.
-
-## Tes pembacaan kartu
-
-Salin ke `src/main.cpp` (PlatformIO) atau ke sketch baru (Arduino IDE), upload, lalu buka Serial Monitor di 115200.
+## Quick start
 
 ```cpp
 #include <Arduino.h>
 #include <HW147C_RFID.h>
 
-HW147C_RFID rfid;  // RST otomatis di GPIO 4, boleh tidak dipasang
+HW147C_RFID rfid;  // RST on GPIO 4 (optional)
 
 void setup() {
   Serial.begin(115200);
   delay(500);
 
   if (rfid.begin(21, 22)) {  // SDA, SCL
-    Serial.println("Siap. Tempelkan kartu...");
+    Serial.println("Ready. Tap a card...");
   } else {
-    Serial.println("Reader tidak terdeteksi. Cek kabel.");
+    Serial.println("Reader not detected. Check the wiring.");
   }
 }
 
 void loop() {
-  rfid.maintain();  // Periksa reader berkala, siapkan ulang jika bermasalah
+  rfid.maintain();  // Checks the reader regularly and recovers it if needed
 
   HW147C_Card card;
   if (rfid.readCard(card)) {
-    Serial.println("UID   : " + card.uidString(':'));
-    Serial.printf("Jenis : %s\n", card.typeName());
+    Serial.println("UID  : " + card.uidString(':'));
+    Serial.printf("Type : %s\n", card.typeName());
   }
 
   delay(50);
 }
 ```
 
-Contoh hasil:
+Open the Serial Monitor at 115200 baud and tap a card:
 
 ```text
 [RFID] VersionReg: 0x82
-[RFID] Reader siap.
-Siap. Tempelkan kartu...
-UID   : A1:B2:C3:D4
-Jenis : MIFARE Classic 1K
+[RFID] Reader ready.
+Ready. Tap a card...
+UID  : A1:B2:C3:D4
+Type : MIFARE Classic 1K
 ```
 
-Nilai `VersionReg` bisa berbeda di modulmu. Selama bukan `0x00` atau `0xFF`, chip terbaca.
+`VersionReg` may differ on your module. Any value other than `0x00` or `0xFF` means the chip is responding.
 
-Jika modul gagal terbaca, pesannya seperti ini:
+For a fuller version, open **File > Examples > HW147C_RFID > ReadUID** in the Arduino IDE, or see [ReadUID.ino](examples/ReadUID/ReadUID.ino).
 
-```text
-[RFID] Modul tidak menjawab di bus I2C. Cek kabel SDA, SCL, 3.3V, dan GND.
-[RFID] Reset chip lewat pin RST...
-[RFID] Modul tidak menjawab di bus I2C. Cek kabel SDA, SCL, 3.3V, dan GND.
-[RFID] SARAN: jika pin RST modul belum dipasang, sambungkan ke GPIO 4 supaya chip yang macet bisa di-reset otomatis.
+## API reference
+
+### `HW147C_RFID`
+
+```cpp
+HW147C_RFID rfid(rstPin, address, wire);
 ```
 
-Versi yang lebih lengkap, dengan pencarian perangkat I2C, ada di [examples/ReadUID](examples/ReadUID/ReadUID.ino).
+All parameters are optional.
 
-## Daftar fungsi
+| Parameter | Default | Description |
+|---|---|---|
+| `rstPin` | `4` | GPIO connected to RST, or `-1` to disable it |
+| `address` | `0x28` | I2C address of the module |
+| `wire` | `Wire` | I2C bus to use, for example `Wire1` |
 
-| Fungsi | Kegunaan |
+| Method | Returns | Description |
+|---|---|---|
+| `begin(sdaPin, sclPin, i2cFrequency = 100000)` | `bool` | Starts I2C and the reader. `true` if the reader is ready |
+| `readCard(card, haltAfterRead = true)` | `bool` | Reads one card into `card`. `false` if there is no card. Pass `false` as the second argument to read a card again while it stays on the reader |
+| `haltCard()` | `void` | Silences the active card until it is removed |
+| `maintain(intervalMs = 3000)` | `bool` | Checks the reader every `intervalMs` and recovers it if needed. Call it in `loop()` |
+| `recover()` | `bool` | Recovers the I2C bus and the chip immediately |
+| `isReady()` | `bool` | Result of the last `begin()`, `maintain()` or `recover()` |
+| `isAlive()` | `bool` | Checks the chip and its antenna immediately |
+| `chipVersion()` | `uint8_t` | Chip version register, or `0xFF` if the chip does not respond |
+| `setDebug(output)` | `void` | Where to print messages. Default `&Serial`. Pass `nullptr` to silence them |
+
+### `HW147C_Card`
+
+| Member | Type | Description |
+|---|---|---|
+| `uid` | `uint8_t[10]` | UID bytes |
+| `uidLength` | `uint8_t` | UID length: 4, 7 or 10 |
+| `sak`, `atqa` | `uint8_t`, `uint8_t[2]` | Raw card data used to identify the card type |
+| `uidString()` | `String` | UID as text, such as `A1B2C3D4` |
+| `uidString(':')` | `String` | UID with a separator, such as `A1:B2:C3:D4` |
+| `typeName()` | `const char *` | Likely card type, or `Unknown` |
+
+## Troubleshooting
+
+| Symptom | What to do |
 |---|---|
-| `HW147C_RFID rfid(rstPin, address, wire)` | Semua parameter opsional. Bawaan: `4`, `0x28`, `Wire`. Isi `rstPin` dengan `-1` untuk mematikan RST |
-| `begin(sda, scl, frekuensi)` | Menyalakan I2C dan reader. `true` jika siap. Frekuensi bawaan 100000 |
-| `readCard(card)` | Membaca satu kartu. `false` jika tidak ada kartu |
-| `readCard(card, false)` | Sama, tetapi kartu yang tetap menempel bisa terbaca lagi |
-| `maintain(intervalMs)` | Panggil di `loop()`. Memeriksa reader tiap 3 detik dan memulihkannya |
-| `recover()` | Memulihkan bus I2C dan chip saat itu juga |
-| `isReady()` | Status terakhir reader |
-| `isAlive()` | Memeriksa chip dan antena saat itu juga |
-| `chipVersion()` | Isi register versi chip |
-| `haltCard()` | Membuat kartu diam sampai diangkat |
-| `setDebug(output)` | Tujuan pesan status dan saran. Bawaan `&Serial`. Isi `nullptr` agar diam |
+| `Module not responding on the I2C bus` | Check for swapped SDA/SCL wires, 3.3V power, GND and I2C mode |
+| `SCL held LOW` | Check the SCL wire and the module's power |
+| The reader is ready but cards are not read | Hold the card closer. Make sure it is a 13.56 MHz card, not 125 kHz |
+| A card is only read once | This is the default. Remove the card first, or use `readCard(card, false)` |
+| The module hangs until it is power cycled | Connect RST and call `maintain()` in `loop()` |
+| The reader stops when a relay switches | Power the relay separately, connect RST and call `maintain()` in `loop()` |
 
-Isi `HW147C_Card`:
+## Limitations
 
-| Anggota | Isi |
-|---|---|
-| `uid`, `uidLength` | Byte UID dan panjangnya (4, 7, atau 10) |
-| `uidString()` | UID sebagai teks, misalnya `A1B2C3D4` |
-| `uidString(':')` | UID dengan pemisah, misalnya `A1:B2:C3:D4` |
-| `typeName()` | Perkiraan jenis kartu |
-| `sak`, `atqa` | Data mentah untuk mengenali jenis kartu |
+- Reads UIDs only. Reading or writing card memory is not supported.
+- Reads one card at a time. Cards presented together are not told apart.
+- `begin()`, `maintain()` and `recover()` may restart the I2C bus, which briefly affects other devices on it.
 
-## Jika bermasalah
+> [!WARNING]
+> UIDs can be cloned. Do not rely on a UID alone to protect anything important.
 
-| Gejala | Yang perlu dicek |
-|---|---|
-| `Modul tidak menjawab di bus I2C` | Kabel SDA/SCL tertukar, daya 3.3V, GND, dan mode I2C |
-| `SCL tertahan LOW` | Kabel SCL atau daya modul |
-| Reader siap, kartu tidak terbaca | Tempelkan lebih dekat. Pastikan kartunya 13,56 MHz, bukan 125 kHz |
-| Kartu hanya terbaca sekali | Memang begitu. Angkat dulu kartunya, atau pakai `readCard(card, false)` |
-| Modul macet dan baru normal setelah dicabut-pasang | Sambungkan RST ke GPIO 4 dan panggil `maintain()` di `loop()` |
-| Reader mati saat relay berpindah | Pisahkan daya relay, sambungkan RST, dan panggil `maintain()` di `loop()` |
+## License
 
-## Batasan
-
-- Hanya membaca UID. Membaca atau menulis isi memori kartu belum didukung.
-- Hanya untuk ESP32 dengan framework Arduino.
-- Satu kartu dalam satu waktu. Beberapa kartu yang ditempel bersamaan tidak dipisahkan.
-- `begin()`, `maintain()`, dan `recover()` mengatur ulang bus I2C. Perhatikan ini jika ada perangkat lain di bus yang sama.
-- UID bisa disalin ke kartu lain. Jangan jadikan UID satu-satunya pengaman untuk hal penting.
-
-## Lisensi
-
-[MIT](LICENSE)
+Released under the [MIT License](LICENSE).

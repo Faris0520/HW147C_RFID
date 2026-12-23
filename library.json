@@ -5,8 +5,8 @@
   "description": "I2C driver for the HW-147C RFID/NFC module (Si512 / PN512 chip at address 0x28) on ESP32. Reads 4, 7 and 10 byte ISO14443A UIDs and recovers from a stuck bus or a reset chip. For modules that the PN532 libraries do not detect.",
   "keywords": ["rfid", "nfc", "i2c", "hw-147c", "hw-147", "si512", "pn512", "iso14443a", "mifare", "esp32"],
   "authors": [
-    { "name": "Faris Daffa" },
-    { "name": "Pamungkas584", "maintainer": true }
+    { "name": "Pamungkas584", "maintainer": true },
+    { "name": "Faris Daffa" }
   ],
   "repository": {
     "type": "git",

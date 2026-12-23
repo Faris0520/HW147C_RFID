@@ -1,62 +1,62 @@
-// Tes pembacaan kartu RFID dengan modul HW-147C (I2C).
-// Buka Serial Monitor di 115200, lalu tempelkan kartu.
+// Reads RFID card UIDs with the HW-147C module (I2C).
+// Open the Serial Monitor at 115200 baud, then tap a card.
 
 #include <Arduino.h>
 #include <HW147C_RFID.h>
 
-// Sesuaikan dengan kabel yang kamu pasang
+// Change these to match your wiring
 const int8_t SDA_PIN = 21;
 const int8_t SCL_PIN = 22;
 
-// Pin RST modul otomatis memakai GPIO 4. Boleh tidak dipasang.
-// Pin lain: HW147C_RFID rfid(5);  Tanpa RST: HW147C_RFID rfid(-1);
+// The module's RST pin uses GPIO 4 by default. Connecting it is optional.
+// Another pin: HW147C_RFID rfid(5);  No RST: HW147C_RFID rfid(-1);
 HW147C_RFID rfid;
 
-// Tampilkan semua perangkat di bus I2C, untuk mencari penyebab reader tidak terdeteksi
+// Lists every device on the I2C bus, to help find out why the reader is not detected
 void scanI2C() {
-  Serial.println("Mencari perangkat I2C...");
+  Serial.println("Scanning for I2C devices...");
   int found = 0;
 
   for (uint8_t address = 1; address < 127; address++) {
     Wire.beginTransmission(address);
     if (Wire.endTransmission() == 0) {
-      Serial.printf("  Ditemukan di 0x%02X\n", address);
+      Serial.printf("  Found at 0x%02X\n", address);
       found++;
     }
   }
 
   if (found == 0) {
-    Serial.println("  Tidak ada perangkat yang menjawab.");
+    Serial.println("  No device responded.");
   } else {
-    Serial.println("  Modul HW-147C seharusnya muncul di 0x28.");
+    Serial.println("  The HW-147C module should appear at 0x28.");
   }
 }
 
 void setup() {
   Serial.begin(115200);
   delay(500);
-  Serial.println("\n=== Tes HW-147C RFID ===");
+  Serial.println("\n=== HW-147C RFID test ===");
 
   if (rfid.begin(SDA_PIN, SCL_PIN)) {
-    Serial.println("Siap. Tempelkan kartu...");
+    Serial.println("Ready. Tap a card...");
   } else {
-    Serial.println("Reader tidak terdeteksi.");
+    Serial.println("Reader not detected.");
     scanI2C();
   }
 }
 
 void loop() {
-  // Memeriksa reader tiap 3 detik dan menyiapkannya ulang jika bermasalah
+  // Checks the reader every 3 seconds and sets it up again if something is wrong
   rfid.maintain();
 
   HW147C_Card card;
   if (rfid.readCard(card)) {
-    Serial.println("--- Kartu terbaca ---");
+    Serial.println("--- Card read ---");
     Serial.println("UID     : " + card.uidString(':'));
     Serial.println("UID hex : " + card.uidString());
-    Serial.printf("Panjang : %u byte\n", card.uidLength);
+    Serial.printf("Length  : %u bytes\n", card.uidLength);
     Serial.printf("SAK     : 0x%02X\n", card.sak);
-    Serial.printf("Jenis   : %s\n", card.typeName());
+    Serial.printf("Type    : %s\n", card.typeName());
   }
 
   delay(50);

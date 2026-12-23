@@ -4,7 +4,7 @@
 
 namespace {
 
-// Register Si512 / PN512
+// Si512 / PN512 registers
 constexpr uint8_t REG_COMMAND = 0x01;
 constexpr uint8_t REG_COM_IRQ = 0x04;
 constexpr uint8_t REG_ERROR = 0x06;
@@ -26,12 +26,12 @@ constexpr uint8_t REG_T_RELOAD_H = 0x2C;
 constexpr uint8_t REG_T_RELOAD_L = 0x2D;
 constexpr uint8_t REG_VERSION = 0x37;
 
-// Perintah chip
+// Chip commands
 constexpr uint8_t CMD_IDLE = 0x00;
 constexpr uint8_t CMD_TRANSCEIVE = 0x0C;
 constexpr uint8_t CMD_SOFT_RESET = 0x0F;
 
-// Perintah kartu ISO14443A
+// ISO14443A card commands
 constexpr uint8_t PICC_REQA = 0x26;
 constexpr uint8_t PICC_HLTA = 0x50;
 constexpr uint8_t PICC_SELECT[3] = {0x93, 0x95, 0x97};
@@ -42,7 +42,7 @@ constexpr uint8_t FIFO_SIZE = 64;
 constexpr unsigned long TRANSCEIVE_TIMEOUT_MS = 60;
 constexpr unsigned long RESET_TIMEOUT_MS = 500;
 
-// CRC_A ISO14443A
+// ISO14443A CRC_A
 void crcA(const uint8_t *data, uint8_t length, uint8_t *output) {
   uint16_t crc = 0x6363;
 
@@ -62,7 +62,7 @@ void crcA(const uint8_t *data, uint8_t length, uint8_t *output) {
 }  // namespace
 
 // ========================================
-// DATA KARTU
+// CARD DATA
 // ========================================
 
 String HW147C_Card::uidString(char separator) const {
@@ -88,12 +88,12 @@ const char *HW147C_Card::typeName() const {
     case 0x11: return "MIFARE Plus 4K";
     case 0x18: return "MIFARE Classic 4K";
     case 0x20: return "ISO14443-4 / DESFire";
-    default:   return "Tidak dikenal";
+    default:   return "Unknown";
   }
 }
 
 // ========================================
-// FUNGSI UTAMA
+// MAIN FUNCTIONS
 // ========================================
 
 HW147C_RFID::HW147C_RFID(int8_t rstPin, uint8_t address, TwoWire &wire)
@@ -134,25 +134,25 @@ void HW147C_RFID::haltCard() {
   uint8_t command[4] = {PICC_HLTA, 0x00, 0x00, 0x00};
   crcA(command, 2, &command[2]);
 
-  // Kartu yang menerima HLTA memang tidak menjawab, jadi hasilnya diabaikan.
+  // A card that accepts HLTA does not reply, so the result is ignored.
   uint8_t response[2];
   uint8_t length = sizeof(response);
   transceive(command, sizeof(command), response, length);
 }
 
 bool HW147C_RFID::maintain(uint32_t intervalMs) {
-  if (sdaPin_ < 0) return false;  // begin() belum dipanggil
+  if (sdaPin_ < 0) return false;  // begin() has not been called yet
   if (millis() - lastCheckMs_ < intervalMs) return ready_;
   lastCheckMs_ = millis();
 
   if (ready_ && isAlive()) return true;
 
-  debugLine("Reader tidak siap, disiapkan ulang...");
+  debugLine("Reader not ready, setting it up again...");
   return recover();
 }
 
 bool HW147C_RFID::recover() {
-  if (sdaPin_ < 0) return false;  // begin() belum dipanggil
+  if (sdaPin_ < 0) return false;  // begin() has not been called yet
 
   recoverBus();
   return prepareReader();
@@ -162,8 +162,8 @@ bool HW147C_RFID::isAlive() {
   const uint8_t version = chipVersion();
   if (version == 0x00 || version == 0xFF) return false;
 
-  // Chip bisa ter-reset sendiri (mis. tegangan turun sesaat) tetapi tetap menjawab I2C.
-  // Setelah reset antenanya mati, sehingga kartu tidak terdeteksi.
+  // The chip can reset on its own (e.g. a brief voltage drop) and still respond over I2C.
+  // Its antenna is off after a reset, so cards are not detected.
   uint8_t txControl = 0;
   return readReg(REG_TX_CONTROL, txControl) && (txControl & ANTENNA_BITS) == ANTENNA_BITS;
 }
@@ -174,9 +174,9 @@ uint8_t HW147C_RFID::chipVersion() {
 }
 
 // ========================================
-// AKSES REGISTER LEWAT I2C
-// Status transaksi dikembalikan terpisah dari nilainya, karena 0xFF adalah data yang sah
-// (mis. byte UID kartu).
+// REGISTER ACCESS OVER I2C
+// The transaction status is returned separately from the value, because 0xFF is valid data
+// (e.g. a card UID byte).
 // ========================================
 
 bool HW147C_RFID::writeReg(uint8_t reg, uint8_t value) {
@@ -208,18 +208,18 @@ bool HW147C_RFID::clearBits(uint8_t reg, uint8_t mask) {
 }
 
 // ========================================
-// KOMUNIKASI DENGAN KARTU
+// CARD COMMUNICATION
 // ========================================
 
-// rxLength: masuk = kapasitas rx, keluar = jumlah byte yang diterima.
+// rxLength: in = capacity of rx, out = number of bytes received.
 HW147C_RFID::Status HW147C_RFID::transceive(
     const uint8_t *tx, uint8_t txLength, uint8_t *rx, uint8_t &rxLength, uint8_t txLastBits) {
   const uint8_t capacity = rxLength;
   rxLength = 0;
 
   writeReg(REG_COMMAND, CMD_IDLE);
-  writeReg(REG_COM_IRQ, 0x7F);     // Hapus semua flag interrupt
-  writeReg(REG_FIFO_LEVEL, 0x80);  // Kosongkan FIFO
+  writeReg(REG_COM_IRQ, 0x7F);     // Clear all interrupt flags
+  writeReg(REG_FIFO_LEVEL, 0x80);  // Flush the FIFO
 
   for (uint8_t i = 0; i < txLength; i++) {
     if (!writeReg(REG_FIFO_DATA, tx[i])) return Status::Error;
@@ -227,7 +227,7 @@ HW147C_RFID::Status HW147C_RFID::transceive(
 
   writeReg(REG_BIT_FRAMING, txLastBits);
   writeReg(REG_COMMAND, CMD_TRANSCEIVE);
-  setBits(REG_BIT_FRAMING, 0x80);  // Mulai kirim
+  setBits(REG_BIT_FRAMING, 0x80);  // Start sending
 
   const unsigned long startMs = millis();
   bool received = false;
@@ -236,11 +236,11 @@ HW147C_RFID::Status HW147C_RFID::transceive(
     uint8_t irq = 0;
     if (!readReg(REG_COM_IRQ, irq)) return Status::Error;
 
-    if (irq & 0x30) {  // Data diterima atau perintah selesai
+    if (irq & 0x30) {  // Data received or command finished
       received = true;
       break;
     }
-    if (irq & 0x01) break;  // Timer chip habis: tidak ada jawaban
+    if (irq & 0x01) break;  // Chip timer expired: no reply
   }
 
   clearBits(REG_BIT_FRAMING, 0x80);
@@ -272,12 +272,12 @@ bool HW147C_RFID::requestCard(uint8_t *atqa) {
 
   const uint8_t command = PICC_REQA;
   uint8_t length = 2;
-  const Status status = transceive(&command, 1, atqa, length, 7);  // REQA hanya 7 bit
+  const Status status = transceive(&command, 1, atqa, length, 7);  // REQA is only 7 bits
 
   return (status == Status::Ok || status == Status::Collision) && length == 2;
 }
 
-// Anticollision + select, sampai 3 tingkat (UID 4, 7, atau 10 byte).
+// Anticollision + select, up to 3 cascade levels (4, 7 or 10 byte UID).
 bool HW147C_RFID::selectCard(HW147C_Card &card) {
   card.uidLength = 0;
 
@@ -317,7 +317,7 @@ bool HW147C_RFID::selectCard(HW147C_Card &card) {
       return true;
     }
 
-    // UID masih berlanjut: byte pertama harus cascade tag, 3 byte sisanya bagian UID
+    // More UID bytes follow: the first byte must be the cascade tag, the other 3 are part of the UID
     if (part[0] != PICC_CASCADE_TAG || level == 2) return false;
     memcpy(&card.uid[card.uidLength], &part[1], 3);
     card.uidLength += 3;
@@ -327,10 +327,10 @@ bool HW147C_RFID::selectCard(HW147C_Card &card) {
 }
 
 // ========================================
-// INISIALISASI & PEMULIHAN
+// INITIALIZATION & RECOVERY
 // ========================================
 
-// Siapkan chip; jika gagal, coba sekali lagi setelah reset lewat pin RST.
+// Sets up the chip; if that fails, tries once more after a reset through the RST pin.
 bool HW147C_RFID::prepareReader() {
   ready_ = initChip();
   if (!ready_ && hardReset()) {
@@ -343,14 +343,14 @@ bool HW147C_RFID::prepareReader() {
 bool HW147C_RFID::initChip() {
   wire_.beginTransmission(address_);
   if (wire_.endTransmission() != 0) {
-    debugLine("Modul tidak menjawab di bus I2C. Cek kabel SDA, SCL, 3.3V, dan GND.");
+    debugLine("Module not responding on the I2C bus. Check the SDA, SCL, 3.3V and GND wires.");
     return false;
   }
 
   const uint8_t version = chipVersion();
   if (debug_) debug_->printf("[RFID] VersionReg: 0x%02X\n", version);
   if (version == 0x00 || version == 0xFF) {
-    debugLine("Chip tidak menjawab pembacaan register.");
+    debugLine("Chip does not respond to register reads.");
     return false;
   }
 
@@ -361,12 +361,12 @@ bool HW147C_RFID::initChip() {
   while (true) {
     uint8_t command = 0;
     if (!readReg(REG_COMMAND, command)) {
-      debugLine("Gagal membaca chip setelah reset.");
+      debugLine("Failed to read the chip after reset.");
       return false;
     }
-    if (!(command & 0x10)) break;  // Bit PowerDown turun: reset selesai
+    if (!(command & 0x10)) break;  // PowerDown bit cleared: reset finished
     if (millis() - startMs >= RESET_TIMEOUT_MS) {
-      debugLine("Reset chip terlalu lama.");
+      debugLine("Chip reset timed out.");
       return false;
     }
     delay(1);
@@ -376,37 +376,37 @@ bool HW147C_RFID::initChip() {
     {REG_TX_MODE, 0x00},
     {REG_RX_MODE, 0x00},
     {REG_MOD_WIDTH, 0x26},
-    {REG_T_MODE, 0x80},       // Timer mulai otomatis setelah kirim, batas tunggu jawaban 25 ms
+    {REG_T_MODE, 0x80},       // Timer starts automatically after sending, 25 ms reply timeout
     {REG_T_PRESCALER, 0xA9},
     {REG_T_RELOAD_H, 0x03},
     {REG_T_RELOAD_L, 0xE8},
-    {REG_TX_ASK, 0x40},       // Modulasi 100% ASK
-    {REG_MODE, 0x3D},         // Nilai awal CRC 0x6363
-    {REG_CONTROL, 0x10},      // Mode initiator (Si512 / PN512)
-    {REG_RF_CFG, 0x70},       // Penguatan penerima maksimal
+    {REG_TX_ASK, 0x40},       // 100% ASK modulation
+    {REG_MODE, 0x3D},         // CRC preset value 0x6363
+    {REG_CONTROL, 0x10},      // Initiator mode (Si512 / PN512)
+    {REG_RF_CFG, 0x70},       // Maximum receiver gain
   };
   for (const auto &setting : settings) {
     if (!writeReg(setting[0], setting[1])) {
-      debugLine("Gagal menulis pengaturan chip.");
+      debugLine("Failed to write the chip settings.");
       return false;
     }
   }
 
   if (!setBits(REG_TX_CONTROL, ANTENNA_BITS)) {
-    debugLine("Gagal menyalakan antena.");
+    debugLine("Failed to turn on the antenna.");
     return false;
   }
   delay(10);
 
-  debugLine("Reader siap.");
+  debugLine("Reader ready.");
   return true;
 }
 
-// Reset lewat pin RST (aktif LOW), setara mencabut-pasang daya modul.
+// Reset through the RST pin (active LOW), equivalent to power cycling the module.
 bool HW147C_RFID::hardReset() {
   if (rstPin_ < 0) return false;
 
-  debugLine("Reset chip lewat pin RST...");
+  debugLine("Resetting the chip through the RST pin...");
   digitalWrite(rstPin_, LOW);
   delay(20);
   digitalWrite(rstPin_, HIGH);
@@ -415,8 +415,8 @@ bool HW147C_RFID::hardReset() {
   return true;
 }
 
-// Jika modul berhenti di tengah transaksi, SDA bisa tertahan LOW dan bus macet.
-// Pemulihan standar: lepas driver I2C, beri hingga 9 pulsa SCL, lalu kirim STOP.
+// If the module stops mid-transaction, SDA can be held LOW and the bus gets stuck.
+// Standard recovery: release the I2C driver, send up to 9 SCL pulses, then a STOP.
 void HW147C_RFID::recoverBus() {
   wire_.end();
 
@@ -425,11 +425,11 @@ void HW147C_RFID::recoverBus() {
   delayMicroseconds(10);
 
   if (digitalRead(sclPin_) == LOW) {
-    debugLine("SCL tertahan LOW: cek kabel SCL dan daya modul.");
+    debugLine("SCL held LOW: check the SCL wire and the module's power.");
   }
 
   if (digitalRead(sdaPin_) == LOW) {
-    debugLine("SDA tertahan LOW, mengirim pulsa pemulihan...");
+    debugLine("SDA held LOW, sending recovery pulses...");
 
     pinMode(sclPin_, OUTPUT_OPEN_DRAIN);
     for (uint8_t i = 0; i < 9 && digitalRead(sdaPin_) == LOW; i++) {
@@ -439,7 +439,7 @@ void HW147C_RFID::recoverBus() {
       delayMicroseconds(5);
     }
 
-    // Kondisi STOP: SDA naik saat SCL HIGH
+    // STOP condition: SDA rises while SCL is HIGH
     pinMode(sdaPin_, OUTPUT_OPEN_DRAIN);
     digitalWrite(sdaPin_, LOW);
     delayMicroseconds(5);
@@ -453,15 +453,15 @@ void HW147C_RFID::recoverBus() {
   wire_.begin(sdaPin_, sclPin_, i2cFrequency_);
 }
 
-// Kabel RST tidak bisa dideteksi lewat software, jadi saran ditulis dengan "jika belum".
+// Software cannot detect the RST wire, so the hint is worded as "if not connected yet".
 void HW147C_RFID::suggestResetPin() {
   if (!debug_) return;
   if (rstPin_ >= 0) {
-    debug_->printf("[RFID] SARAN: jika pin RST modul belum dipasang, sambungkan ke GPIO %d "
-                   "supaya chip yang macet bisa di-reset otomatis.\n", rstPin_);
+    debug_->printf("[RFID] HINT: if the module's RST pin is not connected yet, wire it to GPIO %d "
+                   "so a stuck chip can be reset automatically.\n", rstPin_);
   } else {
-    debug_->printf("[RFID] SARAN: pin RST dimatikan di kode. Sambungkan RST modul ke sebuah GPIO dan isi "
-                   "nomornya, mis. HW147C_RFID rfid(%d), supaya chip yang macet bisa di-reset otomatis.\n",
+    debug_->printf("[RFID] HINT: the RST pin is disabled in code. Wire the module's RST to a GPIO and pass "
+                   "its number, e.g. HW147C_RFID rfid(%d), so a stuck chip can be reset automatically.\n",
                    DEFAULT_RST_PIN);
   }
 }

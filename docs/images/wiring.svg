@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" font-family="Segoe UI, Arial, sans-serif">
   <rect width="960" height="520" fill="#ffffff"/>
 
-  <!-- Modul HW-147C -->
+  <!-- HW-147C module -->
   <rect x="50" y="90" width="330" height="350" rx="14" fill="#1d4e89"/>
   <text x="70" y="126" fill="#ffffff" font-size="22" font-weight="600">HW-147C</text>
   <text x="70" y="149" fill="#cfe0f3" font-size="14">Si512 / PN512, I2C 0x28</text>
@@ -16,11 +16,11 @@
   <!-- ESP32 -->
   <rect x="640" y="90" width="270" height="350" rx="14" fill="#24292f"/>
   <text x="890" y="126" fill="#ffffff" font-size="22" font-weight="600" text-anchor="end">ESP32</text>
-  <text x="890" y="149" fill="#c4cad1" font-size="14" text-anchor="end">pin bisa diganti di kode</text>
+  <text x="890" y="149" fill="#c4cad1" font-size="14" text-anchor="end">pins can be changed in code</text>
   <rect x="776" y="210" width="104" height="150" rx="6" fill="#b9bec5"/>
   <text x="828" y="291" fill="#24292f" font-size="15" text-anchor="middle">WiFi</text>
 
-  <!-- Kabel -->
+  <!-- Wires -->
   <g fill="none" stroke-width="5" stroke-linecap="round">
     <path d="M372 200H648" stroke="#d1242f"/>
     <path d="M372 250H648" stroke="#3b4148"/>
@@ -29,7 +29,7 @@
     <path d="M372 400H648" stroke="#7a3fc0" stroke-dasharray="11 10"/>
   </g>
 
-  <!-- Titik pin -->
+  <!-- Pin dots -->
   <g fill="#f3d58a" stroke="#7a5c14" stroke-width="2">
     <circle cx="368" cy="200" r="8"/><circle cx="368" cy="250" r="8"/><circle cx="368" cy="300" r="8"/>
     <circle cx="368" cy="350" r="8"/><circle cx="368" cy="400" r="8"/>
@@ -37,7 +37,7 @@
     <circle cx="652" cy="350" r="8"/><circle cx="652" cy="400" r="8"/>
   </g>
 
-  <!-- Label pin -->
+  <!-- Pin labels -->
   <g fill="#ffffff" font-size="17" font-weight="600">
     <g text-anchor="end">
       <text x="350" y="206">VCC</text><text x="350" y="256">GND</text><text x="350" y="306">SDA</text>
@@ -47,8 +47,8 @@
     <text x="670" y="356">GPIO 22</text><text x="670" y="406">GPIO 4</text>
   </g>
 
-  <text x="510" y="388" fill="#7a3fc0" font-size="14" text-anchor="middle">opsional, disarankan</text>
+  <text x="510" y="388" fill="#7a3fc0" font-size="14" text-anchor="middle">optional, recommended</text>
 
-  <text x="480" y="52" fill="#1f2328" font-size="24" font-weight="600" text-anchor="middle">Sambungan HW-147C ke ESP32</text>
-  <text x="480" y="484" fill="#57606a" font-size="15" text-anchor="middle">Skema, bukan foto. Letak pin di modul bisa berbeda: ikuti tulisan di papan modulmu.</text>
+  <text x="480" y="52" fill="#1f2328" font-size="24" font-weight="600" text-anchor="middle">Wiring the HW-147C to an ESP32</text>
+  <text x="480" y="484" fill="#57606a" font-size="15" text-anchor="middle">Diagram, not to scale. Pin positions vary between modules: follow the labels printed on yours.</text>
 </svg>
